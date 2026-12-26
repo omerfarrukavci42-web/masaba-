@@ -17,32 +17,22 @@ const DEFAULT_STATE = {
       id: 'room-1',
       name: 'Kütüphane 304',
       topic: 'Vize / Final Hazırlık',
-      members: [
-        { id: 'emre', name: 'Emre', seconds: 4.3 * 3600, active: true, note: 'Akışkanlar Mekaniği' },
-        { id: 'zeynep', name: 'Zeynep', seconds: 2.8 * 3600, active: true, note: 'Edebiyat Okuması' },
-        { id: 'mert', name: 'Mert', seconds: 1.2 * 3600, active: true, note: 'MATLAB Ödevi' },
-        { id: 'selin', name: 'Selin', seconds: 6.1 * 3600, active: true, note: 'Sunum Notları' }
-      ]
+      members: []
     },
     {
       id: 'room-2',
       name: 'Gece Loftu',
       topic: 'Sessiz Odaklanma',
-      members: [
-        { id: 'can', name: 'Can', seconds: 3.1 * 3600, active: true, note: 'İngilizce B2' }
-      ]
+      members: []
     }
   ],
-  friendRewards: [
-    { id: 'fr1', author: 'Emre', title: 'Haftalık 10 Saat: Kahve Benden', targetHours: 10, note: 'Pazar buluşmasında geçerli' },
-    { id: 'fr2', author: 'Selin', title: 'Grup 25 Saat: Sinema Gecesi', targetHours: 25, note: 'Tüm odalar toplamı', isGroup: true }
-  ]
+  friendRewards: []
 };
 
-let state = JSON.parse(localStorage.getItem('masabasi_v1')) || DEFAULT_STATE;
+let state = JSON.parse(localStorage.getItem('masabasi_v2')) || DEFAULT_STATE;
 
 function saveState() {
-  localStorage.setItem('masabasi_v1', JSON.stringify(state));
+  localStorage.setItem('masabasi_v2', JSON.stringify(state));
 }
 
 function formatHMS(sec) {
@@ -213,15 +203,17 @@ function render() {
   document.getElementById('sidebar-room-name').textContent = room.name;
   document.getElementById('sidebar-room-count').textContent = `${room.members.length}/5`;
 
-  document.getElementById('sidebar-online-list').innerHTML = room.members.map(m => `
-    <li class="flex items-center justify-between px-2 py-1.5 rounded-lg bg-surface-container/50">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="w-2 h-2 rounded-full ${m.active ? 'bg-tertiary' : 'bg-outline'} shrink-0"></span>
-        <span class="text-sm truncate">${m.name}</span>
-      </div>
-      <span class="font-mono text-xs ${m.active ? 'text-tertiary' : 'text-outline'} tabular-nums">${(m.seconds / 3600).toFixed(1)} sa</span>
-    </li>
-  `).join('');
+  document.getElementById('sidebar-online-list').innerHTML = room.members.length > 0
+    ? room.members.map(m => `
+      <li class="flex items-center justify-between px-2 py-1.5 rounded-lg bg-surface-container/50">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-2 rounded-full ${m.active ? 'bg-tertiary' : 'bg-outline'} shrink-0"></span>
+          <span class="text-sm truncate">${m.name}</span>
+        </div>
+        <span class="font-mono text-xs ${m.active ? 'text-tertiary' : 'text-outline'} tabular-nums">${(m.seconds / 3600).toFixed(1)} sa</span>
+      </li>
+    `).join('')
+    : '<li class="text-xs text-outline px-2 py-1">Şu an çalışan kimse yok</li>';
 
   document.getElementById('rooms-grid').innerHTML = state.rooms.map(r => {
     const isFull = r.members.length >= 5 && !r.members.some(m => m.id === 'me');
@@ -338,18 +330,20 @@ function render() {
   }).join('');
 
   const groupTotalHours = (state.rooms.reduce((sum, r) => sum + r.members.reduce((s, m) => s + m.seconds, 0), 0)) / 3600;
-  document.getElementById('friend-rewards-grid').innerHTML = state.friendRewards.map(fr => {
-    const current = fr.isGroup ? groupTotalHours : (state.totalSeconds / 3600);
-    return `
-      <article class="rounded-2xl bg-surface-container border border-outline-variant p-4 flex items-center justify-between gap-4">
-        <div>
-          <h4 class="font-headline font-semibold text-sm">${fr.title}</h4>
-          <p class="text-xs text-on-surface-variant mt-0.5">${fr.author} ekledi · ${fr.note}</p>
-        </div>
-        <span class="font-mono text-xs ${current >= fr.targetHours ? 'text-tertiary' : 'text-secondary'} font-semibold shrink-0 tabular-nums">${current.toFixed(1)} / ${fr.targetHours} sa</span>
-      </article>
-    `;
-  }).join('');
+  document.getElementById('friend-rewards-grid').innerHTML = state.friendRewards.length > 0
+    ? state.friendRewards.map(fr => {
+      const current = fr.isGroup ? groupTotalHours : (state.totalSeconds / 3600);
+      return `
+        <article class="rounded-2xl bg-surface-container border border-outline-variant p-4 flex items-center justify-between gap-4">
+          <div>
+            <h4 class="font-headline font-semibold text-sm">${fr.title}</h4>
+            <p class="text-xs text-on-surface-variant mt-0.5">${fr.author} ekledi · ${fr.note}</p>
+          </div>
+          <span class="font-mono text-xs ${current >= fr.targetHours ? 'text-tertiary' : 'text-secondary'} font-semibold shrink-0 tabular-nums">${current.toFixed(1)} / ${fr.targetHours} sa</span>
+        </article>
+      `;
+    }).join('')
+    : '<p class="text-xs text-outline">Henüz özel arkadaş ödülü eklenmedi.</p>';
 }
 
 setInterval(() => {
